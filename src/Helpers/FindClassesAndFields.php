@@ -82,9 +82,7 @@ class FindClassesAndFields
 
     public static function inst(string $baseClass)
     {
-        if (self::$singleton === null) {
-            self::$singleton = Injector::inst()->get(static::class);
-        }
+        self::$singleton ??= Injector::inst()->get(static::class);
 
         self::$singleton->setBaseClass($baseClass);
         return self::$singleton;

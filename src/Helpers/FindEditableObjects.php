@@ -288,9 +288,8 @@ class FindEditableObjects
             }
 
             return Director::absoluteURL($link);
-        } else {
-            return '';
         }
+        return '';
     }
 
     protected function getRelations($dataObject): array
@@ -315,9 +314,7 @@ class FindEditableObjects
 
     protected function getValidMethods(string $type): array
     {
-        if (! isset($this->cache['validMethods'][$type])) {
-            $this->cache['validMethods'][$type] = $this->Config()->get($type);
-        }
+        $this->cache['validMethods'][$type] ??= $this->Config()->get($type);
 
         return $this->cache['validMethods'][$type];
     }
