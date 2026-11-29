@@ -29,11 +29,14 @@ class Cache implements Flushable
     {
         $cacheName = $this->cleanCacheName($cacheName);
         $cache = $this->getCache();
-        if ($cache->has($cacheName)) {
-            unserialize($cache->get($cacheName));
+        if (! $cache->has($cacheName)) {
+            return [];
         }
 
-        return $cache->has($cacheName) ? unserialize($cache->get($cacheName)) : [];
+        // plain arrays only: never instantiate objects from cache data
+        $value = unserialize((string) $cache->get($cacheName), ['allowed_classes' => false]);
+
+        return is_array($value) ? $value : [];
     }
 
     public function setCacheValues($cacheName, array $array): self
