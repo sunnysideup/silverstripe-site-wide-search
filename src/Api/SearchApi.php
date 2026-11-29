@@ -8,7 +8,6 @@ use SilverStripe\Model\ArrayData;
 use SilverStripe\Control\Director;
 use SilverStripe\Core\ClassInfo;
 use SilverStripe\Core\Config\Configurable;
-use SilverStripe\Core\Convert;
 use SilverStripe\Core\Extensible;
 use SilverStripe\Core\Injector\Injectable;
 use SilverStripe\Core\Injector\Injector;
@@ -584,9 +583,8 @@ class SearchApi
 
         if (! empty($this->sortOverride)) {
             return $list->sort($this->sortOverride);
-        } else {
-            return $list->sort(['SiteWideSearchSortValue' => 'ASC']);
         }
+        return $list->sort(['SiteWideSearchSortValue' => 'ASC']);
     }
 
     protected function getSortValue($item)
@@ -758,13 +756,14 @@ class SearchApi
     {
         if (isset($this->includedClassFieldCombos[$className][$field])) {
             return true;
-        } elseif (count($this->includedFields) > 0) {
-            return in_array($field, $this->includedFields, true);
-        } elseif (count($this->excludedFields) > 0) {
-            return ! in_array($field, $this->includedFields, true);
-        } else {
-            return false;
         }
+        if (count($this->includedFields) > 0) {
+            return in_array($field, $this->includedFields, true);
+        }
+        if (count($this->excludedFields) > 0) {
+            return ! in_array($field, $this->includedFields, true);
+        }
+        return false;
     }
 
     protected function includeSubClasses(array $classes): array

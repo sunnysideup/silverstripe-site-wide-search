@@ -2,6 +2,7 @@
 
 namespace Sunnysideup\SiteWideSearch\Admin;
 
+use SilverStripe\Model\ArrayData;
 use Override;
 use SilverStripe\Model\List\ArrayList;
 use SilverStripe\Admin\LeftAndMain;
@@ -20,7 +21,6 @@ use SilverStripe\Forms\TextField;
 use SilverStripe\Forms\ToggleCompositeField;
 use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\ORM\FieldType\DBHTMLText;
-use SilverStripe\View\ArrayData;
 use SilverStripe\Security\PermissionProvider;
 use Sunnysideup\SiteWideSearch\Api\SearchApi;
 use Sunnysideup\SiteWideSearch\QuickSearches\QuickSearchBaseClass;
