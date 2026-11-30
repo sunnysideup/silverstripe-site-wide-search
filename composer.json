@@ -21,7 +21,8 @@
   ],
   "require": {
     "silverstripe/recipe-core": "^6.0",
-    "sunnysideup/cms_edit_link_field": "dev-main"
+    "sunnysideup/cms_edit_link_field": "dev-main",
+    "silverstripe/framework": "^6.3.10"
   },
   "autoload": {
     "psr-4": {

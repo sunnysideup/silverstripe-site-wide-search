@@ -22,6 +22,7 @@ use SilverStripe\Forms\ToggleCompositeField;
 use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\ORM\FieldType\DBHTMLText;
 use SilverStripe\Security\PermissionProvider;
+use SilverStripe\Security\SecurityToken;
 use Sunnysideup\SiteWideSearch\Api\SearchApi;
 use Sunnysideup\SiteWideSearch\QuickSearches\QuickSearchBaseClass;
 
@@ -191,7 +192,8 @@ class SearchAdmin extends LeftAndMain implements PermissionProvider
         $this->keywords = $this->workOutString('Keywords', $this->rawData);
         $this->quickSearchType = $this->workOutString('QuickSearchType', $this->rawData, $this->bestSearchType());
         $this->searchWholePhrase = $this->workOutBoolean('SearchWholePhrase', $this->rawData, false);
-        $this->applyReplace = isset($this->rawData['ReplaceWith']) && $this->workOutBoolean('ApplyReplace', $this->rawData, false);
+        $this->applyReplace = isset($this->rawData['ReplaceWith']) && $this->workOutBoolean('ApplyReplace', $this->rawData, false)
+            && SecurityToken::inst()->checkRequest($this->getRequest());
         $this->replace = $this->workOutString('ReplaceWith', $this->rawData);
         if ($this->applyReplace) {
             Injector::inst()->get(SearchApi::class)
