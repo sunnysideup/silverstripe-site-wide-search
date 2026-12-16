@@ -45,7 +45,23 @@ class SearchApi
 
     protected $baseClass = DataObject::class;
 
-    protected $quickSearchType = 'limited';
+    /**
+     * Class name of the active scope, empty for everything.
+     */
+    protected $quickSearchType = '';
+
+    protected $scopeObject;
+
+    /**
+     * True if full depth was explicitly asked for (setDepth('full')).
+     * Then a scope no longer limits the fields, only the classes.
+     */
+    protected $scopeFullDepth = false;
+
+    /**
+     * Only match whole words (ear does not match earwax).
+     */
+    protected $matchWholeWords = false;
 
     protected $excludedClasses = [];
 
@@ -123,25 +139,76 @@ class SearchApi
         return FindClassesAndFields::inst($this->baseClass);
     }
 
+    /**
+     * Legacy combined setter. Prefer setScope() + setDepth().
+     *
+     * - 'all': everything, full depth
+     * - 'limited': everything, quick depth
+     * - a QuickSearchBaseClass: that scope (depth is left as it is)
+     */
     public function setQuickSearchType(string $nameOrType): SearchApi
     {
         if ($nameOrType === 'all') {
-            $this->isQuickSearch = false;
-            $this->quickSearchType = '';
+            $this->setScope('all')->setIsQuickSearch(false);
         } elseif ($nameOrType === 'limited') {
-            $this->isQuickSearch = true;
+            $this->setScope('all')->setIsQuickSearch(true);
+        } else {
+            $this->setScope($nameOrType);
+        }
+
+        return $this;
+    }
+
+    /**
+     * WHAT to search: 'all' (everything) or a QuickSearchBaseClass
+     * that defines the classes (and lists, sorting) to search.
+     * Independent of depth, see setDepth().
+     */
+    public function setScope(string $nameOrClass): SearchApi
+    {
+        if ($nameOrClass === 'all' || $nameOrClass === '') {
             $this->quickSearchType = '';
-        } elseif (class_exists($nameOrType)) {
-            $this->quickSearchType = $nameOrType;
-            $object = Injector::inst()->get($nameOrType);
+            $this->scopeObject = null;
+        } elseif (class_exists($nameOrClass)) {
+            $this->quickSearchType = $nameOrClass;
+            $this->scopeObject = Injector::inst()->get($nameOrClass);
+            $object = $this->scopeObject;
             $this->setIncludedClasses($object->getClassesToSearch());
             $this->setIncludedFields($object->getFieldsToSearch());
             $this->setIncludedClassFieldCombos($object->getIncludedClassFieldCombos());
             $this->setDefaultLists($object->getDefaultLists());
             $this->setSortOverride($object->getSortOverride());
         } else {
-            user_error('QuickSearchType must be either "all" or "limited" or a defined quick search class. Provided was: ' . $nameOrType);
+            user_error('Scope must be either "all" or a defined quick search class. Provided was: ' . $nameOrClass);
         }
+
+        return $this;
+    }
+
+    /**
+     * HOW deep to search: 'quick' (few fields) or 'full' (all fields).
+     * With a scope, quick means the scope's own fields;
+     * without a scope, quick means indexed fields only.
+     */
+    public function setDepth(string $depth): SearchApi
+    {
+        if (! in_array($depth, ['quick', 'full'], true)) {
+            user_error('Depth must be "quick" or "full". Provided was: ' . $depth);
+        }
+
+        $this->setIsQuickSearch($depth === 'quick');
+        $this->scopeFullDepth = $depth === 'full';
+
+        return $this;
+    }
+
+    /**
+     * If true, only whole words match: "ear" does not match "earwax".
+     * Case-insensitive; the words around it can be punctuation, spaces or tags.
+     */
+    public function setMatchWholeWords(bool $b): SearchApi
+    {
+        $this->matchWholeWords = $b;
 
         return $this;
     }
@@ -321,6 +388,12 @@ class SearchApi
                                 fn ($matches) => $replace . ($matches[1] ?? ''),
                                 $item->{$field}
                             );
+                        } elseif ($this->matchWholeWords) {
+                            $new = preg_replace_callback(
+                                $this->wholeWordPattern($word),
+                                fn () => $replace,
+                                $item->{$field}
+                            ) ?? $item->{$field};
                         } else {
                             $new = str_replace($word, $replace, $item->{$field});
                         }
@@ -419,11 +492,13 @@ class SearchApi
                 $array[$className] = [];
                 $fields = $this->getAllValidFields($className);
                 $filterAny = [];
+                $searchedFields = [];
                 foreach ($fields as $field) {
                     if (! $this->includeFieldTest($className, $field)) {
                         continue;
                     }
 
+                    $searchedFields[] = $field;
                     $filterAny[$field . ':PartialMatch'] = $this->words;
                     if ($this->debug) {
                         DB::alteration_message(' ... ... Searching in ' . $className . '.' . $field);
@@ -446,6 +521,14 @@ class SearchApi
                         ->filterAny($filterAny)
                         ->limit($this->Config()->get('limit_of_count_per_data_object'))
                         ->columnUnique('ID');
+                    if ($this->matchWholeWords) {
+                        $array[$className] = $this->filterToWholeWordMatches(
+                            $className,
+                            $array[$className],
+                            $searchedFields
+                        );
+                    }
+
                     if ($this->debug) {
                         $elaps = microtime(true) - $startInner;
                         DB::alteration_message('search for ' . $className . ' taken : ' . $elaps);
@@ -466,6 +549,53 @@ class SearchApi
         }
 
         return $array;
+    }
+
+    /**
+     * The database does the partial match (LIKE) to find candidates,
+     * then we keep only records where at least one searched word
+     * is present as a whole word in at least one searched field.
+     * Done in PHP so it works the same on every database.
+     *
+     * @return int[]
+     */
+    protected function filterToWholeWordMatches(string $className, array $ids, array $fields): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $keep = [];
+        foreach ($className::get()->filter(['ID' => $ids, 'ClassName' => $className]) as $item) {
+            foreach ($fields as $field) {
+                $value = $item->relField($field);
+                if (is_scalar($value) && $this->hasWholeWord((string) $value)) {
+                    $keep[] = $item->ID;
+
+                    break;
+                }
+            }
+        }
+
+        return $keep;
+    }
+
+    protected function hasWholeWord(string $text): bool
+    {
+        // tags become spaces, so <p>ear</p><p>wax</p> is not "earwax"
+        $text = html_entity_decode(preg_replace('/<[^>]*>/', ' ', $text) ?? $text);
+        foreach ($this->words as $word) {
+            if (preg_match($this->wholeWordPattern((string) $word, 'i'), $text) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    protected function wholeWordPattern(string $word, string $modifiers = ''): string
+    {
+        return '/(?<![\p{L}\p{N}_])' . preg_quote($word, '/') . '(?![\p{L}\p{N}_])/u' . $modifiers;
     }
 
     protected function getDefaultResults(): array
@@ -724,6 +854,19 @@ class SearchApi
 
     protected function getAllValidFields(string $className): array
     {
+        // quick search within a scope: only the fields the scope asks for
+        if ($this->scopeObject && ! $this->scopeFullDepth && $this->includedFields !== []) {
+            $fields = $this->getCache()->getAllValidFields($className, false, $this->includedFields, $this->includedClassFieldCombos);
+            $combos = $this->includedClassFieldCombos[$className] ?? [];
+
+            return array_values(
+                array_filter(
+                    $fields,
+                    fn ($field) => in_array($field, $this->includedFields, true) || in_array($field, $combos, true)
+                )
+            );
+        }
+
         return $this->getCache()->getAllValidFields($className, $this->isQuickSearch, $this->includedFields, $this->includedClassFieldCombos);
     }
 
@@ -754,6 +897,11 @@ class SearchApi
 
     protected function includeFieldTest(string $className, string $field): bool
     {
+        // full depth within a scope: all fields of the scope's classes
+        if ($this->scopeObject && $this->scopeFullDepth) {
+            return ! in_array($field, $this->excludedFields, true);
+        }
+
         if (isset($this->includedClassFieldCombos[$className][$field])) {
             return true;
         }

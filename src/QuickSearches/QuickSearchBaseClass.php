@@ -64,6 +64,22 @@ abstract class QuickSearchBaseClass
         return [];
     }
 
+    /**
+     * What can be searched (independent of quick / full depth).
+     */
+    public static function get_list_of_scopes(): array
+    {
+        $array = ['all' => 'Everything'];
+        foreach (self::available_quick_searches() as $availableSearchClass) {
+            $singleton = Injector::inst()->get($availableSearchClass);
+            if ($singleton->isEnabled()) {
+                $array[$availableSearchClass] = $singleton->getTitle();
+            }
+        }
+
+        return $array;
+    }
+
     public static function get_list_of_quick_searches(): array
     {
         $array = [

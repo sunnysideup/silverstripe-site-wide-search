@@ -24,6 +24,7 @@ use SilverStripe\ORM\FieldType\DBHTMLText;
 use SilverStripe\Security\PermissionProvider;
 use SilverStripe\Security\SecurityToken;
 use Sunnysideup\SiteWideSearch\Api\SearchApi;
+use Sunnysideup\SiteWideSearch\QuickSearches\Implementations\QuickSearchPage;
 use Sunnysideup\SiteWideSearch\QuickSearches\QuickSearchBaseClass;
 
 /**
@@ -40,13 +41,37 @@ class SearchAdmin extends LeftAndMain implements PermissionProvider
 
     protected $applyReplace = false;
 
+    /**
+     * What to search: 'all' or a QuickSearchBaseClass (named for backwards compatibility).
+     */
     protected $quickSearchType = '';
+
+    /**
+     * How deep to search: 'quick' or 'full'.
+     */
+    protected $searchDepth = '';
+
+    /**
+     * Depth implied by a legacy scope value ('limited').
+     */
+    protected $legacyDepth = '';
 
     protected $searchWholePhrase = true;
 
+    protected $matchWholeWords = false;
+
     protected $rawData;
 
-    private static $default_quick_search_type = 'limited';
+    /**
+     * Default scope (what to search): 'all' or a QuickSearchBaseClass.
+     * The legacy value 'limited' still works and means everything, quick depth.
+     */
+    private static $default_quick_search_type = QuickSearchPage::class;
+
+    /**
+     * Default depth (how deep to search): 'quick' or 'full'.
+     */
+    private static $default_search_depth = 'quick';
 
     private static $url_segment = 'find';
 
@@ -87,18 +112,31 @@ class SearchAdmin extends LeftAndMain implements PermissionProvider
             (HiddenField::create('IsSubmitHiddenField', 'IsSubmitHiddenField', 1))
         );
 
-        $options = QuickSearchBaseClass::get_list_of_quick_searches();
         $fields->push(
             OptionsetField::create(
                 'QuickSearchType',
-                'Quick Search',
-                $options
+                'What to search',
+                QuickSearchBaseClass::get_list_of_scopes()
             )->setValue($this->bestSearchType())
+        );
+        $fields->push(
+            OptionsetField::create(
+                'SearchDepth',
+                'Depth',
+                [
+                    'quick' => 'Quick (only search key fields like titles)',
+                    'full' => 'Full (all fields - please use with care, if you have a lot of content this, for a few seconds, may put some strain on your website )',
+                ]
+            )->setValue($this->bestSearchDepth())
         );
 
         $fields->push(
+            (CheckboxField::create('MatchWholeWords', 'Match whole words only', $this->matchWholeWords))
+                ->setDescription('If ticked, "ear" will not find "earwax".')
+        );
+        $fields->push(
             (CheckboxField::create('SearchWholePhrase', 'Search exact phrase', $this->searchWholePhrase))
-                ->setDescription('If ticked, only items will be included that includes the whole phrase (e.g. "New Zealand", rather than anything that includes "New" OR "Zealand")')
+                ->setDescription('If ticked, whole phrase matches are shown only (e.g. only show matches for "New Zealand", rather than anything that includes the word "New" OR "Zealand")')
         );
         $fields->push(
             ToggleCompositeField::create(
@@ -174,7 +212,7 @@ class SearchAdmin extends LeftAndMain implements PermissionProvider
 
     public function IsQuickSearch(): bool
     {
-        return $this->quickSearchType === 'limited';
+        return $this->searchDepth === 'quick';
     }
 
     public function SearchResults(): ?ArrayList
@@ -191,13 +229,24 @@ class SearchAdmin extends LeftAndMain implements PermissionProvider
 
         $this->keywords = $this->workOutString('Keywords', $this->rawData);
         $this->quickSearchType = $this->workOutString('QuickSearchType', $this->rawData, $this->bestSearchType());
+        $this->searchDepth = $this->workOutString('SearchDepth', $this->rawData, $this->bestSearchDepth());
+        // only accept known values from the request
+        if (! array_key_exists($this->quickSearchType, QuickSearchBaseClass::get_list_of_scopes())) {
+            $this->quickSearchType = 'all';
+        }
+
+        $this->searchDepth = $this->searchDepth === 'full' ? 'full' : 'quick';
+        $this->rememberInSession();
         $this->searchWholePhrase = $this->workOutBoolean('SearchWholePhrase', $this->rawData, false);
+        $this->matchWholeWords = $this->workOutBoolean('MatchWholeWords', $this->rawData, false);
         $this->applyReplace = isset($this->rawData['ReplaceWith']) && $this->workOutBoolean('ApplyReplace', $this->rawData, false)
             && SecurityToken::inst()->checkRequest($this->getRequest());
         $this->replace = $this->workOutString('ReplaceWith', $this->rawData);
         if ($this->applyReplace) {
             Injector::inst()->get(SearchApi::class)
-                ->setQuickSearchType($this->quickSearchType)
+                ->setScope($this->quickSearchType)
+                ->setDepth($this->searchDepth)
+                ->setMatchWholeWords($this->matchWholeWords)
                 ->setSearchWholePhrase(true) // always true
                 ->setWordsAsString($this->keywords)
                 ->doReplacement($this->keywords, $this->replace)
@@ -206,7 +255,9 @@ class SearchAdmin extends LeftAndMain implements PermissionProvider
         }
 
         $results = Injector::inst()->get(SearchApi::class)
-            ->setQuickSearchType($this->quickSearchType)
+            ->setScope($this->quickSearchType)
+            ->setDepth($this->searchDepth)
+            ->setMatchWholeWords($this->matchWholeWords)
             ->setSearchWholePhrase($this->searchWholePhrase)
             ->setWordsAsString($this->keywords)
             ->getLinks();
@@ -268,7 +319,41 @@ class SearchAdmin extends LeftAndMain implements PermissionProvider
             $this->quickSearchType = $this->Config()->get('default_quick_search_type');
         }
 
+        // legacy value: 'limited' was "everything, quick"
+        if ($this->quickSearchType === 'limited') {
+            $this->quickSearchType = 'all';
+            $this->legacyDepth = 'quick';
+        }
+
         return (string) $this->quickSearchType;
+    }
+
+    protected function bestSearchDepth(): string
+    {
+        $session = $this->getRequest()->getSession();
+        if ($this->searchDepth) {
+            $depth = $this->searchDepth;
+        } else {
+            $depth = $this->legacyDepth;
+            if (! $depth && $session && ! isset($_GET['flush'])) {
+                $depth = (string) $session->get('SearchDepth');
+            }
+
+            if (! $depth) {
+                $depth = (string) $this->Config()->get('default_search_depth');
+            }
+        }
+
+        return $depth === 'full' ? 'full' : 'quick';
+    }
+
+    protected function rememberInSession(): void
+    {
+        $session = $this->getRequest()->getSession();
+        if ($session) {
+            $session->set('QuickSearchType', $this->quickSearchType);
+            $session->set('SearchDepth', $this->searchDepth);
+        }
     }
 
     protected function lastSearchResults(): ?ArrayList

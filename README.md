@@ -43,6 +43,26 @@ $myLinks = Injector::inst()->get(SearchApi::class)
     ->getLinks();
 ```
 
+### what to search (scope) and how deep (depth)
+
+These are two separate choices, in the CMS (two option sets) and in the API:
+
+```php
+$myLinks = Injector::inst()->get(SearchApi::class)
+    ->setScope(QuickSearchPage::class) // or 'all' for everything
+    ->setDepth('full')                 // 'quick' (few fields) or 'full' (all fields)
+    ->setWordsAsString('hello')
+    ->getLinks();
+```
+
+- Scope `all`: everything. Depth `quick` searches indexed fields only, `full` searches all fields.
+- Scope is a quick search class: only the classes it names. Depth `quick` searches only the fields from its `getFieldsToSearch()` (and `getIncludedClassFieldCombos()`), `full` searches all fields of those classes.
+- `setQuickSearchType('all' | 'limited' | MyQuickSearch::class)` still works as before.
+- `QuickSearchElementalBlock` ("Content Blocks (Elemental)") is only offered if `silverstripe-elemental` is installed.
+- A record with no view link or thumbnail of its own only borrows one from a related record if it has exactly one `has_one` / `belongs_to` relation (e.g. a block belonging to a page). `has_many` / `many_many` relations are never followed for these, as that would be guessing. CMS edit links are unchanged.
+- Members only get a CMS edit link, never a view link or thumbnail (otherwise they would borrow one from a related record). Change this with `Sunnysideup\SiteWideSearch\Helpers\FindEditableObjects.classes_edit_link_only`.
+- `setMatchWholeWords(true)` (CMS: "Match whole words only"): "ear" will not find "earwax". The database finds candidates, then whole words are checked in PHP (case-insensitive, HTML tags count as word breaks). Also applies to search and replace.
+
 ### creating your own searches:
 
 Also consider:
@@ -54,7 +74,8 @@ After:
   - site-wide-search
 ---
 Sunnysideup\SiteWideSearch\Admin\SearchAdmin:
-  default_quick_search_type: Website\App\QuickSearches\MyQuickSearch
+  default_quick_search_type: Website\App\QuickSearches\MyQuickSearch # what to search, or 'all'
+  default_search_depth: quick # or full
 ```
 
 And then create your own quick search class:

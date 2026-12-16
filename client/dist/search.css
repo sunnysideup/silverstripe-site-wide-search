@@ -29,11 +29,12 @@
     font-size: 1.7rem;
     background-color: #0071c433;
     border-radius: 50%;
-    width: 2rem;
-    height: 2rem;
+    width: 2.4rem;
+    height: 2.4rem;
     line-height: 2rem;
     text-align: center;
     vertical-align: middle;
+    border: 1px solid #0071c4;
 }
 .search-results-for-site-wide-search a:hover {
     background: #008a00;
@@ -90,9 +91,10 @@
     position: absolute;
     right: 10px;
     top: 12px;
-    height: 24px;
-    width: 24px;
-    margin-top: 3px;
+    height: 32px;
+    width: 32px;
+    font-size: 1.5rem;
+    margin-top: 0;
     border-radius: 50%;
     background: transparent;
     border: none;

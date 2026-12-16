@@ -11,6 +11,7 @@ use SilverStripe\Core\Injector\Injector;
 use SilverStripe\ORM\DataList;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\UnsavedRelationList;
+use SilverStripe\Security\Member;
 use Sunnysideup\CmsEditLinkField\Api\CMSEditLinkAPI;
 
 class FindEditableObjects
@@ -89,6 +90,15 @@ class FindEditableObjects
     ];
 
     private static $max_relation_depth = 3;
+
+    /**
+     * These (and their subclasses) only get a CMS edit link, never a view link
+     * or thumbnail. Without this, a member (which has no page or image of its own)
+     * could borrow one from whatever record it happens to be related to.
+     */
+    private static $classes_edit_link_only = [
+        Member::class,
+    ];
 
     private static $valid_methods_edit = [
         'CMSEditLink',
@@ -172,6 +182,15 @@ class FindEditableObjects
      */
     protected function getLinkInner($dataObject, string $type): string
     {
+        // view links and thumbnails: not for classes that are CMS edit link only
+        if ('valid_methods_edit' !== $type) {
+            foreach ((array) $this->Config()->get('classes_edit_link_only') as $editOnlyClass) {
+                if ($dataObject instanceof $editOnlyClass) {
+                    return '';
+                }
+            }
+        }
+
         $typeKey = $type . '_links';
         $key = $dataObject->ClassName . $dataObject->ID;
         $result = $this->cache[$typeKey][$key] ?? false;
@@ -240,8 +259,13 @@ class FindEditableObjects
 
         // there is no match for this one, but we can search relations ...
         $this->cache[$type][$dataObject->ClassName] = true;
+
         ++$relationDepth;
-        foreach ($this->getRelations($dataObject) as $relationName => $relType) {
+        // view links and thumbnails use the same, strict rule
+        $relations = in_array($type, ['valid_methods_view', 'valid_methods_image'], true)
+            ? $this->getOnlyHasOneOrBelongsToRelation($dataObject)
+            : $this->getRelations($dataObject);
+        foreach ($relations as $relationName => $relType) {
             $outcome = null;
             //TODO: no support for link through relations yet!
             if (is_array($relType)) {
@@ -290,6 +314,33 @@ class FindEditableObjects
             return Director::absoluteURL($link);
         }
         return '';
+    }
+
+    /**
+     * For view links we only borrow a link from a related record
+     * if there is exactly one has_one / belongs_to relation (e.g. a block
+     * that belongs to a page). With any other number, or with has_many /
+     * many_many relations, we would be guessing and get misleading links.
+     *
+     * @return array<string, string> [relationName => relatedClass] or empty
+     */
+    protected function getOnlyHasOneOrBelongsToRelation($dataObject): array
+    {
+        $relations = array_merge(
+            (array) Config::inst()->get($dataObject->ClassName, 'has_one'),
+            (array) Config::inst()->get($dataObject->ClassName, 'belongs_to')
+        );
+        if (count($relations) !== 1) {
+            return [];
+        }
+
+        $relationName = (string) array_key_first($relations);
+        $relType = reset($relations);
+        if (is_string($relType) && class_exists($relType) && $this->classCanBeIncluded($relType)) {
+            return [$relationName => $relType];
+        }
+
+        return [];
     }
 
     protected function getRelations($dataObject): array
