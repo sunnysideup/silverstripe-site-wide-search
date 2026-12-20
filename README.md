@@ -43,6 +43,10 @@ $myLinks = Injector::inst()->get(SearchApi::class)
     ->getLinks();
 ```
 
+### quick search field in the CMS menu
+
+`client/dist/search.js` turns the label of the "Search" menu item into a search field. The item keeps the normal CMS menu markup (icon + label), so it has the same height, icon and colours as the other items, and collapses like them (clicking the icon then opens `admin/find`). Press `/` (when not typing in a field) or `Ctrl+K` / `Cmd+K` to jump to it. A small `/` hint shows in the field until it is focused or has text, and is hidden when the menu is collapsed. Styling is in `client/dist/search.css`.
+
 ### what to search (scope) and how deep (depth)
 
 These are two separate choices, in the CMS (two option sets) and in the API:
@@ -58,10 +62,10 @@ $myLinks = Injector::inst()->get(SearchApi::class)
 - Scope `all`: everything. Depth `quick` searches indexed fields only, `full` searches all fields.
 - Scope is a quick search class: only the classes it names. Depth `quick` searches only the fields from its `getFieldsToSearch()` (and `getIncludedClassFieldCombos()`), `full` searches all fields of those classes.
 - `setQuickSearchType('all' | 'limited' | MyQuickSearch::class)` still works as before.
-- `QuickSearchElementalBlock` ("Content Blocks (Elemental)") is only offered if `silverstripe-elemental` is installed.
+- `QuickSearchElementalBlock` ("Content Blocks (Elements)") is only offered if `silverstripe-elemental` is installed.
 - A record with no view link or thumbnail of its own only borrows one from a related record if it has exactly one `has_one` / `belongs_to` relation (e.g. a block belonging to a page). `has_many` / `many_many` relations are never followed for these, as that would be guessing. CMS edit links are unchanged.
 - Members only get a CMS edit link, never a view link or thumbnail (otherwise they would borrow one from a related record). Change this with `Sunnysideup\SiteWideSearch\Helpers\FindEditableObjects.classes_edit_link_only`.
-- `setMatchWholeWords(true)` (CMS: "Match whole words only"): "ear" will not find "earwax". The database finds candidates, then whole words are checked in PHP (case-insensitive, HTML tags count as word breaks). Also applies to search and replace.
+- `setMatchWholeWords(true)` (CMS: "Match whole words only", under the "Matching options" toggle, which is closed by default): "ear" will not find "earwax". The database finds candidates, then whole words are checked in PHP (case-insensitive, HTML tags count as word breaks). Also applies to search and replace.
 
 ### creating your own searches:
 

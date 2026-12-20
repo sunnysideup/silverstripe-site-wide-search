@@ -3,15 +3,13 @@
     <% loop $SearchResults %>
     <li>
         <% if CMSThumbnail %>$CMSThumbnail<% end_if %>
+        <span class="search-result-type">$SingularName</span>
         <% if $HasCMSEditLink %>
         <a href="$CMSEditLink" class="edit-from-quick-search" target="_parent">✎</a>
         <% else %>
         <a class="edit-from-quick-search disabled">&nbsp;</a>
         <% end_if %>
-        —
-        <a <% if $HasLink %> href="$Link"<% else %> class="disabled"<% end_if %> target="_blank">
-            $Title ($SingularName)
-        </a>
+        <a <% if $HasLink %> href="$Link"<% else %> class="disabled"<% end_if %> target="_blank">$Title</a>
     </li>
     <% end_loop %>
 </ul>

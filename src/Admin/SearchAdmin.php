@@ -77,7 +77,8 @@ class SearchAdmin extends LeftAndMain implements PermissionProvider
 
     private static $menu_title = 'Search';
 
-    private static $menu_icon_class = 'font-icon-p-search';
+    // the general CMS magnifying glass, in the same style as the icons of the other menu items
+    private static $menu_icon_class = 'font-icon-search';
 
     private static $menu_priority = 9999999999;
 
@@ -124,19 +125,25 @@ class SearchAdmin extends LeftAndMain implements PermissionProvider
                 'SearchDepth',
                 'Depth',
                 [
-                    'quick' => 'Quick (only search key fields like titles)',
-                    'full' => 'Full (all fields - please use with care, if you have a lot of content this, for a few seconds, may put some strain on your website )',
+                    'quick' => 'Quick',
+                    'full' => 'Full',
                 ]
-            )->setValue($this->bestSearchDepth())
+            )
+                ->setValue($this->bestSearchDepth())
+                ->setDescription('Quick only searches key fields like titles. Full searches all fields: please use with care, if you have a lot of content this may, for a few seconds, put some strain on your website.')
         );
 
         $fields->push(
-            (CheckboxField::create('MatchWholeWords', 'Match whole words only', $this->matchWholeWords))
-                ->setDescription('If ticked, "ear" will not find "earwax".')
-        );
-        $fields->push(
-            (CheckboxField::create('SearchWholePhrase', 'Search exact phrase', $this->searchWholePhrase))
-                ->setDescription('If ticked, whole phrase matches are shown only (e.g. only show matches for "New Zealand", rather than anything that includes the word "New" OR "Zealand")')
+            ToggleCompositeField::create(
+                'MatchingToggle',
+                _t(self::class . '.MatchingToggle', 'Matching options (whole words, exact phrase)'),
+                [
+                    (CheckboxField::create('MatchWholeWords', 'Match whole words only', $this->matchWholeWords))
+                        ->setDescription('If ticked, "ear" will not find "earwax".'),
+                    (CheckboxField::create('SearchWholePhrase', 'Search exact phrase', $this->searchWholePhrase))
+                        ->setDescription('If ticked, whole phrase matches are shown only (e.g. only show matches for "New Zealand", rather than anything that includes the word "New" OR "Zealand")'),
+                ]
+            )->setHeadingLevel(4)
         );
         $fields->push(
             ToggleCompositeField::create(
@@ -163,6 +170,8 @@ class SearchAdmin extends LeftAndMain implements PermissionProvider
 
         $fields->push(
             (HTMLReadonlyField::create('List', $resultsTitle, DBField::create_field('HTMLText', $this->listHTML)))
+                // lets search.css remove the grey box the CMS puts around readonly fields
+                ->addExtraClass('site-wide-search-results-field')
         );
         $form->Actions()->push(
             FormAction::create('search', 'Find')

@@ -19,7 +19,7 @@ class QuickSearchElementalBlock extends QuickSearchBaseClass
 
     public function getTitle(): string
     {
-        return 'Content Blocks (Elemental)';
+        return 'Content Blocks (Elements)';
     }
 
     public function getClassesToSearch(): array
