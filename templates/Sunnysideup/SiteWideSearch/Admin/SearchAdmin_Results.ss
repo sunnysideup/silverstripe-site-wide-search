@@ -2,8 +2,11 @@
 <ul class="search-results-for-site-wide-search">
     <% loop $SearchResults %>
     <li>
-        <% if CMSThumbnail %>$CMSThumbnail<% end_if %>
+        <% if $CMSThumbnail %>
+        $CMSThumbnail
+        <% else %>
         <span class="search-result-type">$SingularName</span>
+        <% end_if %>
         <% if $HasCMSEditLink %>
         <a href="$CMSEditLink" class="edit-from-quick-search" target="_parent">✎</a>
         <% else %>

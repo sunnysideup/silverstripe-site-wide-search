@@ -1,49 +1,49 @@
 .search-results-for-site-wide-search,
 .search-results-for-site-wide-search li {
-    list-style: none !important;
-    margin-left: 0 !important;
-    padding-left: 0 !important;
-    overflow: hidden !important;
+  list-style: none !important;
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+  overflow: hidden !important;
 }
 /* A little room above the first result, so it lines up with the label next to it. */
 ul.search-results-for-site-wide-search {
-    padding-top: 0.5rem;
+  padding-top: 0.5rem;
 }
 .search-results-for-site-wide-search li {
-    margin-bottom: 1.25rem;
-    background: transparent;
+  margin-bottom: 1.25rem;
+  background: transparent;
 }
 /* The CMS puts a grey box (background, border, padding) around readonly fields: not for the results. */
 .site-wide-search-results-field .form__field-holder span.readonly,
 .site-wide-search-results-field .form__field-holder > div {
-    background: transparent;
-    border: none;
-    padding: 0;
+  background: transparent;
+  border: none;
+  padding: 0;
 }
 .search-results-for-site-wide-search .disabled {
-    color: #575757 !important;
+  color: #575757 !important;
 }
 .search-results-for-site-wide-search li img {
-    height: 30px !important;
-    width: auto !important;
-    float: right;
+  height: 30px !important;
+  width: auto !important;
+  float: right;
 }
 .search-results-for-site-wide-search a {
-    display: inline-block;
+  display: inline-block;
 }
 
 .search-results-for-site-wide-search a.edit-from-quick-search {
-    display: inline-block;
-    font-family: monospace;
-    font-size: 1.7rem;
-    background-color: #fff;
-    border-radius: 50%;
-    width: 2.4rem;
-    height: 2.4rem;
-    line-height: 2rem;
-    text-align: center;
-    vertical-align: middle;
-    border: 1px solid #0071c4;
+  display: inline-block;
+  font-family: monospace;
+  font-size: 1.7rem;
+  background-color: #fff;
+  border-radius: 50%;
+  width: 2.4rem;
+  height: 2.4rem;
+  line-height: 2rem;
+  text-align: center;
+  vertical-align: middle;
+  border: 1px solid #0071c4;
 }
 /*
  * The title link: a pill on hover (see below). The padding and a transparent border are always
@@ -51,11 +51,13 @@ ul.search-results-for-site-wide-search {
  * left padding, so the text stays about 0.75rem from the edit button.
  */
 .search-results-for-site-wide-search a:not(.edit-from-quick-search) {
-    margin-left: 0.15rem;
-    padding: 0.15rem 0.6rem;
-    border: 1px solid transparent;
-    border-radius: 0.5rem;
-    transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
+  margin-left: 0.15rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  transition:
+    background-color 0.2s ease-in-out,
+    color 0.2s ease-in-out;
 }
 /*
  * The type (e.g. Page) is right aligned, in grey. It comes before the edit button in the markup,
@@ -63,86 +65,95 @@ ul.search-results-for-site-wide-search {
  * button, so the text is level with it.
  */
 .search-results-for-site-wide-search .search-result-type {
-    float: right;
-    margin-left: 1rem;
-    line-height: 2.4rem;
-    font-size: 0.8em;
-    color: var(--bs-secondary-color, #6c757d);
+  float: right;
+  margin-left: 1rem;
+  line-height: 2.4rem;
+  font-size: 0.8em;
+  color: var(--bs-secondary-color, #6c757d);
 }
 /* Result links use the standard CMS link blue (--bs-link-color, #0071c4). */
 .search-results-for-site-wide-search a:not(.disabled),
 .search-results-for-site-wide-search a:not(.disabled):link,
 .search-results-for-site-wide-search a:not(.disabled):visited {
-    color: var(--bs-link-color, #0071c4);
+  color: var(--bs-link-color, #0071c4);
 }
 .search-results-for-site-wide-search a:not(.disabled):hover {
-    background: var(--bs-link-color, #0071c4);
-    color: white !important;
-    text-decoration: none;
+  background: var(--bs-link-color, #0071c4);
+  color: white !important;
+  text-decoration: none;
 }
-
+#Menu-Sunnysideup-SiteWideSearch-Admin-SearchAdmin .menu__icon.font-icon-search {
+  margin-left: 0px;
+}
 /*
  * The menu item keeps the normal CMS menu markup (icon + label), so its height, icon and colours
  * are the same as the other items. Only the label is a field (see search.js).
  */
 .sunny-side-up-quick-search-form {
-    margin: 0;
+  margin: 0;
 }
 .cms-menu__list li a .sunny-side-up-quick-search-form input {
-    display: block;
-    width: 100%;
-    height: auto;
-    margin: 0;
-    padding: 0;
-    border: none;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-    font: inherit;
-    font-size: 0.9em; /* a touch smaller than the other menu labels */
-    line-height: inherit;
-    color: inherit;
-    cursor: text;
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  font-size: 0.9em; /* a touch smaller than the other menu labels */
+  line-height: inherit;
+  color: inherit;
+  cursor: text;
+  border-bottom: 1px solid transparent;
 }
+
+.cms-menu__list li a .sunny-side-up-quick-search-form input:hover,
+.cms-menu__list li a .sunny-side-up-quick-search-form input:focus {
+  border-bottom: 1px solid #005a9399  ;
+}
+
 .cms-menu__list li a .sunny-side-up-quick-search-form input::placeholder {
-    color: inherit;
-    opacity: 0.75;
+  color: inherit;
+  opacity: 0.75;
 }
 .cms-menu__list li a .sunny-side-up-quick-search-form input:focus {
-    outline: none;
-    box-shadow: none;
+  outline: none;
+  box-shadow: none;
 }
 .cms-menu__list li a .sunny-side-up-quick-search-form input:focus::placeholder {
-    opacity: 0.4;
+  opacity: 0.4;
 }
 /* Light up the whole row while it is being used. */
 .cms-menu__list li a.is-searching {
-    background-color: #fff;
-    box-shadow: inset 3px 0 0 #0071c4;
+  background-color: #fff;
+  box-shadow: inset 3px 0 0 #0071c4;
 }
 .cms-menu__list li a.is-searching .menu__icon {
-    color: #0071c4;
+  color: #0071c4;
 }
 /* Keyboard shortcut hint, see search.js. Hidden while typing or focused. */
 .sunny-side-up-quick-search-form .quick-search-shortcut {
-    position: absolute;
-    right: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    min-width: 1.5rem;
-    padding: 1px 6px;
-    border: 1px solid rgb(206, 213, 225);
-    border-radius: 4px;
-    background: transparent;
-    box-shadow: none;
-    color: inherit;
-    font-family: monospace;
-    font-size: 0.8rem;
-    line-height: 1.4;
-    text-align: center;
-    pointer-events: none;
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 1.5rem;
+  padding: 1px 6px;
+  border: 1px solid rgb(206, 213, 225);
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font-family: monospace;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
 }
 .sunny-side-up-quick-search-form input:focus ~ .quick-search-shortcut,
 .sunny-side-up-quick-search-form input:not(:placeholder-shown) ~ .quick-search-shortcut {
-    display: none;
+  display: none;
 }
