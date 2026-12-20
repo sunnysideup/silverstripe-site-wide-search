@@ -83,7 +83,7 @@ ul.search-results-for-site-wide-search {
   text-decoration: none;
 }
 #Menu-Sunnysideup-SiteWideSearch-Admin-SearchAdmin .menu__icon.font-icon-search {
-  margin-left: 0px;
+  margin-left: -3px;
 }
 /*
  * The menu item keeps the normal CMS menu markup (icon + label), so its height, icon and colours
