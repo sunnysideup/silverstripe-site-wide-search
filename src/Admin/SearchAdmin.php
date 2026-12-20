@@ -178,6 +178,13 @@ class SearchAdmin extends LeftAndMain implements PermissionProvider
                 ->addExtraClass('btn-primary')
                 ->setUseButtonTag(true)
         );
+        // the form searches with GET, but a replace is submitted with POST
+        $form->Actions()->push(
+            FormAction::create('replace', 'Find and replace')
+                ->addExtraClass('btn-outline-danger')
+                ->setAttribute('formmethod', 'post')
+                ->setUseButtonTag(true)
+        );
         $form->addExtraClass('root-form cms-edit-form center fill-height');
         // $form->disableSecurityToken();
         // $form->setFormMethod('get');
@@ -200,6 +207,11 @@ class SearchAdmin extends LeftAndMain implements PermissionProvider
         // Existing or new record?
 
         return $this->getResponseNegotiator()->respond($request);
+    }
+
+    public function replace(array $data, Form $form): HTTPResponse
+    {
+        return $this->search($data, $form);
     }
 
     /**
@@ -249,6 +261,7 @@ class SearchAdmin extends LeftAndMain implements PermissionProvider
         $this->searchWholePhrase = $this->workOutBoolean('SearchWholePhrase', $this->rawData, false);
         $this->matchWholeWords = $this->workOutBoolean('MatchWholeWords', $this->rawData, false);
         $this->applyReplace = isset($this->rawData['ReplaceWith']) && $this->workOutBoolean('ApplyReplace', $this->rawData, false)
+            && $this->getRequest()->isPOST() // a replace changes data, so never on a GET request
             && SecurityToken::inst()->checkRequest($this->getRequest());
         $this->replace = $this->workOutString('ReplaceWith', $this->rawData);
         if ($this->applyReplace) {

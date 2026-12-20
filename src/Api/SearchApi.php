@@ -7,6 +7,8 @@ use SilverStripe\Model\List\ArrayList;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\Control\Director;
 use SilverStripe\Core\ClassInfo;
+use SilverStripe\Core\Convert;
+use SilverStripe\Security\Member;
 use SilverStripe\Core\Config\Configurable;
 use SilverStripe\Core\Extensible;
 use SilverStripe\Core\Injector\Injectable;
@@ -364,6 +366,10 @@ class SearchApi
             }
 
             foreach ($this->objects as $item) {
+                if ($this->isNeverReplaceClass($item)) {
+                    continue;
+                }
+
                 if ($item->canEdit() || $this->bypassCanMethods) {
                     $className = $item->ClassName;
                     $fields = $this->getAllValidFields($className);
@@ -407,7 +413,7 @@ class SearchApi
                             DB::alteration_message(
                                 '.... .... ' . $dryRunNote .
                                     $item->ClassName . '.' . $item->ID .
-                                    ' replace ' . $word . ' with ' . $replace .
+                                    ' replace ' . Convert::raw2xml($word) . ' with ' . Convert::raw2xml($replace) .
                                     ' (' . $type . ') in field ' . $field,
                                 'changed'
                             );
@@ -427,6 +433,24 @@ class SearchApi
         }
 
         return $count;
+    }
+
+    /**
+     * Records of these classes (and subclasses) are searched but never changed by a replacement.
+     */
+    private static array $never_replace_classes = [
+        Member::class,
+    ];
+
+    protected function isNeverReplaceClass($item): bool
+    {
+        foreach ((array) static::config()->get('never_replace_classes') as $class) {
+            if ($item instanceof $class) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected function saveCache(): self
@@ -478,7 +502,7 @@ class SearchApi
 
         $this->workOutWordsForSearching();
         if ($this->debug) {
-            DB::alteration_message('Words searched for ' . print_r($this->words, 1));
+            DB::alteration_message('Words searched for ' . Convert::raw2xml(print_r($this->words, true)));
         }
 
         $array = [];
@@ -909,7 +933,7 @@ class SearchApi
             return in_array($field, $this->includedFields, true);
         }
         if (count($this->excludedFields) > 0) {
-            return ! in_array($field, $this->includedFields, true);
+            return ! in_array($field, $this->excludedFields, true);
         }
         return false;
     }
