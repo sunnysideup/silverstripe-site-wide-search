@@ -66,7 +66,7 @@ $myLinks = Injector::inst()->get(SearchApi::class)
 - A record with no view link or thumbnail of its own only borrows one from a related record if it has exactly one `has_one` / `belongs_to` relation (e.g. a block belonging to a page). `has_many` / `many_many` relations are never followed for these, as that would be guessing. CMS edit links are unchanged.
 - Members only get a CMS edit link, never a view link or thumbnail (otherwise they would borrow one from a related record). Change this with `Sunnysideup\SiteWideSearch\Helpers\FindEditableObjects.classes_edit_link_only`.
 - `setMatchWholeWords(true)` (CMS: "Match whole words only", under the "Matching options" toggle, which is closed by default): "ear" will not find "earwax". The database finds candidates, then whole words are checked in PHP (case-insensitive, HTML tags count as word breaks). Also applies to search and replace.
-- Replace is only run on a POST request (CMS: the "Find and replace" button) with a valid CSRF token. Records of the classes in `SearchApi.never_replace_classes` (default: `Member`) are searched but never changed by a replace.
+- Replace is only run on a POST request (CMS: the "Find and replace" button, which only shows when "Run replace" is ticked, sits apart from "Find" and asks "are you sure?" first) with a valid CSRF token. Records of the classes in `SearchApi.never_replace_classes` (default: `Member`) are searched but never changed by a replace.
 
 ### creating your own searches:
 

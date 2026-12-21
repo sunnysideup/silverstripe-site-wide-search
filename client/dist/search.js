@@ -120,3 +120,47 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   })
 })
+
+/**
+ * Asks "are you sure?" before a find and replace is submitted. The CMS form is loaded with ajax,
+ * so this listens on the document rather than on the button.
+ */
+document.addEventListener(
+  'click',
+  (e) => {
+    const button = e.target.closest && e.target.closest('.site-wide-search-replace-action')
+    if (!button) {
+      return
+    }
+    const form = button.form
+    const read = (name) => {
+      const field = form && form.querySelector('[name="' + name + '"]')
+      return field ? field.value : ''
+    }
+    const tick = form && form.querySelector('input[name="ApplyReplace"]')
+    const find = read('Keywords').trim()
+    const replaceWith = read('ReplaceWith')
+    let problem = ''
+    if (!tick || !tick.checked) {
+      problem = 'Please tick "Run replace" first.'
+    } else if (find === '') {
+      problem = 'Please enter the keyword(s) to find.'
+    }
+    if (problem) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      window.alert(problem)
+      return
+    }
+    const message =
+      'Are you sure?\n\nThis will replace every match of\n\n    "' + find + '"\n\nwith\n\n    "' +
+      replaceWith + '"' +
+      (replaceWith === '' ? ' (nothing - the text will be deleted)' : '') +
+      '\n\nin the selected content. It cannot be undone. Have you made a backup?'
+    if (!window.confirm(message)) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+    }
+  },
+  true
+)

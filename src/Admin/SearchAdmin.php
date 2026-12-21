@@ -181,7 +181,7 @@ class SearchAdmin extends LeftAndMain implements PermissionProvider
         // the form searches with GET, but a replace is submitted with POST
         $form->Actions()->push(
             FormAction::create('replace', 'Find and replace')
-                ->addExtraClass('btn-outline-danger')
+                ->addExtraClass('btn-outline-danger site-wide-search-replace-action')
                 ->setAttribute('formmethod', 'post')
                 ->setUseButtonTag(true)
         );

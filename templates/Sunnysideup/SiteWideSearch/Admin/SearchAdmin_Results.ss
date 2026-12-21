@@ -10,7 +10,7 @@
         <% if $HasCMSEditLink %>
         <a href="$CMSEditLink" class="edit-from-quick-search" target="_parent">✎</a>
         <% else %>
-        <a class="edit-from-quick-search disabled">&nbsp;</a>
+        <span class="no-edit-from-quick-search" title="This record cannot be edited in the CMS">N/A</span>
         <% end_if %>
         <a <% if $HasLink %> href="$Link"<% else %> class="disabled"<% end_if %> target="_blank">$Title</a>
     </li>

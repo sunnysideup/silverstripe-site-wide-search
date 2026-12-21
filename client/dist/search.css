@@ -157,3 +157,24 @@ ul.search-results-for-site-wide-search {
 .sunny-side-up-quick-search-form input:not(:placeholder-shown) ~ .quick-search-shortcut {
   display: none;
 }
+
+/* "Find and replace" is only available once "Run replace" is ticked, and sits well apart from "Find" */
+.site-wide-search-replace-action {
+  display: none !important;
+  margin-left: 4rem;
+}
+form:has(input[name='ApplyReplace']:checked) .site-wide-search-replace-action {
+  display: inline-block !important;
+}
+
+/* No edit link: same footprint as the edit button, but plain grey text with no circle or hover */
+.search-results-for-site-wide-search .no-edit-from-quick-search {
+  display: inline-block;
+  width: 2.4rem;
+  font-size: 0.75rem;
+  line-height: 2.4rem;
+  text-align: center;
+  vertical-align: middle;
+  color: #8a8a8a;
+  cursor: default;
+}
